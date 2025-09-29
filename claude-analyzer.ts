@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk"
+import { query } from "@anthropic-ai/claude-agent-sdk"
 import type {
   ClaudeAnalyzer,
   CodeReviewAnalysis,
@@ -7,14 +7,6 @@ import type {
 } from "./types.js"
 
 export class ClaudeCodeAnalyzer implements ClaudeAnalyzer {
-  private client: Anthropic
-
-  constructor(apiKey: string) {
-    this.client = new Anthropic({
-      apiKey
-    })
-  }
-
   async analyzeCode(
     changeInfo: GerritChangeInfo,
     diffs: Record<string, GerritDiffInfo>
@@ -22,24 +14,32 @@ export class ClaudeCodeAnalyzer implements ClaudeAnalyzer {
     const prompt = this.buildAnalysisPrompt(changeInfo, diffs)
 
     try {
-      const response = await this.client.messages.create({
-        model: "claude-sonnet-4-0",
-        max_tokens: 4000,
-        temperature: 0.1,
-        messages: [
-          {
-            role: "user",
-            content: prompt
+      const response = query({
+        prompt,
+        options: {
+          systemPrompt: {
+            type: "preset",
+            preset: "claude_code"
           }
-        ]
+        }
       })
 
-      const content = response.content[0]
-      if (content.type !== "text") {
-        throw new Error("Unexpected response format from Claude API")
+      let fullResponse = ""
+      for await (const message of response) {
+        if (message.type === "assistant") {
+          // SDKAssistantMessage has a `message` property containing APIAssistantMessage
+          const assistantMessage = message.message
+          if (assistantMessage.content) {
+            for (const contentBlock of assistantMessage.content) {
+              if (contentBlock.type === "text") {
+                fullResponse += contentBlock.text
+              }
+            }
+          }
+        }
       }
 
-      return this.parseAnalysisResponse(content.text)
+      return this.parseAnalysisResponse(fullResponse)
     } catch (error) {
       if (error instanceof Error) {
         throw new Error(`Failed to analyze code with Claude: ${error.message}`)
@@ -182,12 +182,8 @@ Focus on being practical and actionable for the human reviewer. Highlight the mo
   }
 
   static fromEnvironment(): ClaudeCodeAnalyzer {
-    const apiKey = process.env.CLAUDE_API_KEY
-
-    if (!apiKey) {
-      throw new Error("Missing required environment variable: CLAUDE_API_KEY")
-    }
-
-    return new ClaudeCodeAnalyzer(apiKey)
+    // Claude Agent SDK automatically handles authentication
+    // through Claude Code's built-in authentication system
+    return new ClaudeCodeAnalyzer()
   }
 }

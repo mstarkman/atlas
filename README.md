@@ -5,7 +5,7 @@ Atlas is a CLI tool that connects to Gerrit and uses Claude AI to provide intell
 ## Features
 
 - 🔍 Fetch Gerrit changes using the Gerrit REST API
-- 🤖 AI-powered analysis using Claude 3.5 Sonnet
+- 🤖 AI-powered analysis using Claude Agent SDK
 - 📊 Generate human-readable summaries of code changes
 - ⚠️ Identify challenging areas requiring careful review
 - 💾 Save analysis to file or display in terminal
@@ -26,7 +26,6 @@ Atlas is a CLI tool that connects to Gerrit and uses Claude AI to provide intell
    - `GERRIT_BASE_URL`: Your Gerrit instance URL (e.g., https://gerrit.instructure.com)
    - `GERRIT_USERNAME`: Your Gerrit username
    - `GERRIT_PASSWORD`: Your Gerrit password or API token
-   - `CLAUDE_API_KEY`: Your Anthropic Claude API key
 
 ## Usage
 
@@ -64,8 +63,9 @@ bun start review I1234567890abcdef1234567890abcdef12345678 -v -o analysis.txt
 | `GERRIT_BASE_URL` | Base URL of your Gerrit instance | Yes |
 | `GERRIT_USERNAME` | Your Gerrit username | Yes |
 | `GERRIT_PASSWORD` | Your Gerrit password or API token | Yes |
-| `CLAUDE_API_KEY` | Your Anthropic Claude API key | Yes |
 | `DEFAULT_REVIEWER_ROLE` | Default role for analysis context (optional) | No |
+
+**Note**: Claude authentication is handled automatically through Claude Code's built-in authentication system. No API key is required.
 
 ## Output Format
 
